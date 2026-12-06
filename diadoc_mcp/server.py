@@ -15,16 +15,54 @@
 from __future__ import annotations
 
 from pathlib import Path
+from typing import Any
 
 from mcp.server.fastmcp import FastMCP
 
 from schema_mcp_core.client import MarketplaceClient, ServiceConfig
 from schema_mcp_core.entities import EntityIndex
-from schema_mcp_core.registry import Catalog
+from schema_mcp_core.errors import make_error
+from schema_mcp_core.registry import Catalog, EndpointSpec
 from schema_mcp_core.tools import register_cabinet_tools, register_generic_tools
 from schema_mcp_core.transport import run as run_transport
 
 CATALOG_PATH = Path(__file__).with_name("endpoints.yaml")
+ACQUIRE_RESULT = "diadoc_acquire_counteragent_result"
+
+
+class DiadocClient(MarketplaceClient):
+    async def call_spec(
+        self,
+        spec: EndpointSpec,
+        *,
+        path_values: dict[str, Any] | None = None,
+        query: dict[str, Any] | None = None,
+        json_body: Any = None,
+        creds_override: dict[str, str] | None = None,
+    ) -> dict:
+        # Ядро публикует params в describe_method, но не проверяет query.
+        # V3 требует исходный ящик. Нельзя подставлять активный ящик
+        # или ящик контрагента и нельзя откатываться на V2.
+        if spec.operation_id == ACQUIRE_RESULT:
+            values = query or {}
+            invalid = [
+                name for name in ("myBoxId", "taskId")
+                if not isinstance(values.get(name), str) or not values[name].strip()
+            ]
+            if invalid:
+                return make_error(
+                    "invalid_params",
+                    "Supply non-empty query strings for " + ", ".join(invalid)
+                    + ". Use the same myBoxId as in the original AcquireCounteragent (V3) "
+                    "request and the TaskId from its response.",
+                    operation_id=spec.operation_id,
+                    endpoint=spec.path,
+                    details={"invalid_query": invalid, "http_call_skipped": True},
+                )
+        return await super().call_spec(
+            spec, path_values=path_values, query=query, json_body=json_body,
+            creds_override=creds_override,
+        )
 
 
 def _build_headers(creds: dict[str, str]) -> dict[str, str]:
@@ -57,7 +95,7 @@ mcp = FastMCP("diadoc-mcp-ru")
 # не может, разделы у ЭДО и у вакансий разные.
 entities = EntityIndex.load(Path(__file__).with_name("entities.yaml"))
 catalog = Catalog.from_yaml(CATALOG_PATH, entities=entities)
-client = MarketplaceClient(DIADOC_CONFIG)
+client = DiadocClient(DIADOC_CONFIG)
 
 register_generic_tools(
     mcp, svc="diadoc", client=client, catalog=catalog, entities=entities,
