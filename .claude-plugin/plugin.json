@@ -1,7 +1,7 @@
 {
   "name": "diadoc-mcp-ru",
   "displayName": "Kontur Diadoc API (unofficial)",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "API Диадока прямо в Claude: входящие и исходящие документы, статусы документооборота, контрагенты и приглашения к ЭДО, подписание, МЧД, печатные формы.",
   "author": {
     "name": "Ilya Utov",

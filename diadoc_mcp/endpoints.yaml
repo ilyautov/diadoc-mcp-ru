@@ -14,12 +14,15 @@ endpoints:
   section: counteragents
   method: GET
   host: diadoc-api.kontur.ru
-  path: /V2/AcquireCounteragentResult
+  path: /V3/AcquireCounteragentResult
   scope: diadoc
   safety: read
   summary: Возвращает результат приглашения контрагента к партнерским отношениям, выполненного методом AcquireCounteragent (V3).
-  doc: https://developer.kontur.ru/doc/diadoc-api/http/AcquireCounteragentResult.html
+  doc: https://developer.kontur.ru/doc/diadoc-api/http/AcquireCounteragentResult_v3.html
   pagination: none
+  params:
+    myBoxId: Обязательный query-параметр. GUID исходного ящика, из которого отправили приглашение.
+    taskId: Обязательный query-параметр. TaskId из ответа AcquireCounteragent (V3).
 - operation_id: diadoc_add_counteragent_to_group
   section: counteragents
   method: POST
